@@ -1,0 +1,100 @@
+{% extends "layouts/app.html" %}
+{% load anilink %}
+{% block title %}Income{% endblock %}
+{% block crumb %}Market &amp; income{% endblock %}
+
+{% block content %}
+<div>
+  <h1 class="page-title">Market &amp; income</h1>
+  <p class="page-subtitle">The cooperative's income from {{ trip_count }} delivered trip{{ trip_count|pluralize }}: market sales minus what was paid to farmers and the hauling costs.</p>
+</div>
+
+<div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+  <div class="card p-5"><p class="stat-label">Market sales</p><p class="stat-value">{{ totals.revenue|peso:0 }}</p><p class="mt-1 text-xs text-zinc-500">{{ totals.sold_kg|floatformat:"0g" }} kg sold</p></div>
+  <div class="card p-5"><p class="stat-label">Paid to farmers</p><p class="stat-value">{{ totals.buying_cost|peso:0 }}</p><p class="mt-1 text-xs text-zinc-500">{{ totals.loaded_kg|floatformat:"0g" }} kg hauled</p></div>
+  <div class="card p-5"><p class="stat-label">Hauling costs</p><p class="stat-value">{{ totals.hauling_cost|peso:0 }}</p><p class="mt-1 text-xs text-zinc-500">fuel, drivers, and fees</p></div>
+  <div class="card p-5 {% if totals.net_income|is_negative %}bg-red-50/40{% else %}bg-brand-50/40{% endif %}">
+    <p class="stat-label">Net income</p>
+    <p class="stat-value {% if totals.net_income|is_negative %}text-red-700{% else %}text-brand-800{% endif %}">{{ totals.net_income|peso:0 }}</p>
+    <p class="mt-1 text-xs text-zinc-500">{{ totals.margin|pct }} margin</p>
+  </div>
+</div>
+
+<div class="mt-4 grid items-stretch gap-4 lg:grid-cols-3">
+  <section class="card flex flex-col lg:col-span-2">
+    <div class="card-header"><div><h2 class="card-title">Net income by month</h2><p class="card-subtitle">Delivered trips, by trip month · red means a loss</p></div>
+    </div>
+    <div class="relative min-h-64 flex-1 px-3 pb-3 pt-4 sm:px-5"><canvas id="income-chart" aria-label="Market sales and net income per month"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">Reports</h2><p class="card-subtitle">Each one can be downloaded as CSV</p></div></div>
+    <ul class="divide-y divide-zinc-100">
+      {% for report_class in report_classes %}
+      <li>
+        <a href="{% url 'market:report' report_class.slug %}" class="flex items-start gap-3 px-5 py-4 transition-colors hover:bg-zinc-50">
+          <span class="mt-0.5 text-brand-700">{% include "partials/icon.html" with name="chart" cls="size-4" %}</span>
+          <span class="flex-1"><span class="block text-sm font-medium text-zinc-900">{{ report_class.title }}</span><span class="mt-0.5 block text-xs leading-relaxed text-zinc-500">{{ report_class.description }}</span></span>
+          <span class="mt-0.5 text-zinc-300">{% include "partials/icon.html" with name="chevron-right" cls="size-4" %}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="card mt-4 overflow-hidden">
+  <div class="card-header"><div><h2 class="card-title">Recent delivered trips</h2><p class="card-subtitle">Net income of each trip</p></div>
+    <a href="{% url 'market:report' 'by-trip' %}" class="btn-ghost btn btn-sm">All trips {% include "partials/icon.html" with name="arrow-right" cls="size-3.5" %}</a></div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Trip</th><th>Date</th><th>Market</th><th class="num">Sales</th><th class="num">Paid to farmers</th><th class="num">Hauling</th><th class="num">Net income</th></tr></thead>
+      <tbody>
+        {% for row in recent_trips %}
+        <tr class="row-link" data-href>
+          <td><a href="{% url 'hauling:detail' row.trip.pk %}" class="font-mono text-xs font-medium text-zinc-900">{{ row.code }}</a></td>
+          <td class="text-zinc-500">{{ row.trip.trip_date|date:"M j, Y" }}</td>
+          <td>{{ row.destination }}</td>
+          <td class="num">{{ row.revenue|peso }}</td>
+          <td class="num text-zinc-500">{{ row.buying_cost|peso }}</td>
+          <td class="num text-zinc-500">{{ row.hauling_cost|peso }}</td>
+          <td class="num font-medium {% if row.net_income|is_negative %}text-red-600{% else %}text-zinc-900{% endif %}">{{ row.net_income|peso }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="py-12 text-center text-zinc-500">No delivered trips yet. Income appears here after a trip is delivered and its sales are recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{ chart|json_script:"income-data" }}
+<script>
+(() => {
+  const data = AniLink.readJSON("income-data");
+  const canvas = document.getElementById("income-chart");
+  if (!canvas || !window.Chart || !data || !data.labels.length) return;
+  new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: data.labels.map((label) => label.slice(0, 3)),
+      datasets: [
+        { label: "Net income", data: data.net, backgroundColor: data.net.map((v) => (v < 0 ? "#dc2626" : AniLink.brand)), borderRadius: 6, maxBarThickness: 44 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        title: (items) => data.labels[items[0].dataIndex],
+        label: (c) => "Net income: " + AniLink.peso(c.parsed.y),
+        afterLabel: (c) => "Market sales: " + AniLink.peso(data.revenue[c.dataIndex]),
+      } } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0 } },
+        y: { border: { display: false }, grid: { color: "#f4f4f5" }, ticks: { maxTicksLimit: 5, callback: (v) => AniLink.shortPeso(v) } },
+      },
+    },
+  });
+})();
+</script>
+{% endblock %}

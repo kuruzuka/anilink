@@ -1,0 +1,106 @@
+{% extends "layouts/app.html" %}
+{% block title %}Summary{% endblock %}
+{% block crumb %}Summary{% endblock %}
+
+{% block content %}
+<div>
+  <h1 class="page-title">Harvest summary</h1>
+  <p class="page-subtitle">Totals per crop and per member, computed with Python loops over every harvest record.</p>
+</div>
+
+<div class="mt-6 grid gap-3 sm:grid-cols-3 lg:gap-4">
+  <div class="card p-5"><p class="stat-label">Batches</p><p class="stat-value">{{ overall.batches }}</p></div>
+  <div class="card p-5"><p class="stat-label">Total weight</p><p class="stat-value">{{ overall.weight|floatformat:"2g" }} <span class="text-base font-medium text-zinc-400">kg</span></p></div>
+  <div class="card p-5"><p class="stat-label">Total value</p><p class="stat-value">₱{{ overall.value|floatformat:"2g" }}</p></div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-5">
+  <section class="card overflow-hidden lg:col-span-3">
+    <div class="card-header">
+      <div><h2 class="card-title">By crop</h2><p class="card-subtitle">Sorted by value</p></div>
+      {% if crop_check %}<span class="badge-green badge">{% include "partials/icon.html" with name="check" cls="size-3" %} Totals match</span>{% else %}<span class="badge-red badge">Totals do not match</span>{% endif %}
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Crop</th><th class="num">Batches</th><th class="num">Weight</th><th class="num">Value</th><th class="num">Avg / kg</th></tr></thead>
+        <tbody>
+          {% for row in by_crop %}
+          <tr>
+            <td class="font-medium text-zinc-900">{{ row.label }}</td>
+            <td class="num">{{ row.batches }}</td>
+            <td class="num">{{ row.weight|floatformat:"2g" }} kg</td>
+            <td class="num font-medium text-zinc-900">₱{{ row.value|floatformat:"2g" }}</td>
+            <td class="num text-zinc-500">{% if row.average_price %}₱{{ row.average_price|floatformat:"2g" }}{% else %}—{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="py-10 text-center text-zinc-500">There are no harvest records yet.</td></tr>
+          {% endfor %}
+        </tbody>
+        {% if by_crop %}
+        <tfoot class="border-t border-zinc-200 bg-zinc-50/60 text-sm font-semibold text-zinc-900">
+          <tr><td class="px-5 py-3">Total</td><td class="num px-5 py-3">{{ overall.batches }}</td><td class="num px-5 py-3">{{ overall.weight|floatformat:"2g" }} kg</td><td class="num px-5 py-3">₱{{ overall.value|floatformat:"2g" }}</td><td></td></tr>
+        </tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </section>
+
+  <section class="card lg:col-span-2">
+    <div class="card-header"><div><h2 class="card-title">Value by crop</h2><p class="card-subtitle">Pesos</p></div></div>
+    <div class="h-72 p-4"><canvas id="crop-chart" aria-label="Harvest value by crop"></canvas></div>
+  </section>
+</div>
+
+<section class="card mt-4 overflow-hidden">
+  <div class="card-header">
+    <div><h2 class="card-title">By member</h2><p class="card-subtitle">Every member with at least one delivery, highest value first</p></div>
+    {% if member_check %}<span class="badge-green badge">{% include "partials/icon.html" with name="check" cls="size-3" %} Totals match</span>{% else %}<span class="badge-red badge">Totals do not match</span>{% endif %}
+  </div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>#</th><th>Member</th><th>Barangay</th><th class="num">Batches</th><th class="num">Weight</th><th class="num">Value</th><th class="num">Share</th></tr></thead>
+      <tbody>
+        {% for row in by_member %}
+        <tr class="row-link" data-href>
+          <td class="text-xs text-zinc-400">{{ forloop.counter }}</td>
+          <td><a href="{% url 'members:detail' row.member.pk %}" class="font-medium text-zinc-900">{{ row.member.full_name }}</a> <span class="ml-1 font-mono text-xs text-zinc-400">{{ row.member.member_id }}</span></td>
+          <td>{{ row.member.barangay }}</td>
+          <td class="num">{{ row.batches }}</td>
+          <td class="num">{{ row.weight|floatformat:"2g" }} kg</td>
+          <td class="num font-medium text-zinc-900">₱{{ row.value|floatformat:"2g" }}</td>
+          <td class="num">
+            <div class="ml-auto flex w-28 items-center justify-end gap-2">
+              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100"><div class="h-full rounded-full bg-brand-600" style="width: {% widthratio row.value overall.value 100 %}%"></div></div>
+              <span class="w-8 text-xs text-zinc-500">{% widthratio row.value overall.value 100 %}%</span>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="py-10 text-center text-zinc-500">There are no harvest records yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{{ chart|json_script:"summary-data" }}
+<script>
+(() => {
+  const data = AniLink.readJSON("summary-data");
+  const canvas = document.getElementById("crop-chart");
+  if (!canvas || !window.Chart || !data || !data.labels.length) return;
+  new Chart(canvas, {
+    type: "bar",
+    data: { labels: data.labels, datasets: [{ data: data.values, backgroundColor: AniLink.brand, borderRadius: 6, maxBarThickness: 26 }] },
+    options: {
+      indexAxis: "y", responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => AniLink.peso(c.parsed.x) } } },
+      scales: {
+        x: { beginAtZero: true, border: { display: false }, grid: { color: "#f4f4f5" }, ticks: { maxTicksLimit: 5, callback: (v) => AniLink.shortPeso(v) } },
+        y: { grid: { display: false }, border: { display: false }, ticks: { color: "#52525b", font: { size: 12 } } },
+      },
+    },
+  });
+})();
+</script>
+{% endblock %}

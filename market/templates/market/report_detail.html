@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% load anilink %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block crumb %}Market &amp; income / {{ report.title }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'market:overview' %}" class="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800">
+  {% include "partials/icon.html" with name="arrow-left" cls="size-4" %} Market &amp; income
+</a>
+<div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="page-title">{{ report.title }}</h1>
+    <p class="page-subtitle">{{ report.description }}</p>
+  </div>
+  <a href="{% url 'market:report_export' report.slug %}" class="btn-secondary btn" hx-boost="false">{% include "partials/icon.html" with name="download" cls="size-4" %} Export CSV</a>
+</div>
+
+<nav class="mt-6 flex flex-wrap gap-2" aria-label="Reports">
+  {% for report_class in report_classes %}
+  <a href="{% url 'market:report' report_class.slug %}" class="{% if report_class.slug == report.slug %}btn-primary{% else %}btn-secondary{% endif %} btn btn-sm">{{ report_class.title }}</a>
+  {% endfor %}
+</nav>
+
+<section class="card mt-4 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr>{% for column in report.columns %}<th class="{% if column.kind != 'text' %}num{% endif %}">{{ column.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in report.rows %}
+        <tr>
+          {% for value, kind in report|call_cells:row %}
+          <td class="{% if kind != 'text' %}num{% endif %} {% if forloop.first %}font-medium text-zinc-900{% endif %}">
+            {% if forloop.first and row.trip %}<a href="{% url 'hauling:detail' row.trip.pk %}" class="font-mono text-xs hover:text-brand-700">{{ value }}</a>{% else %}{% include "market/_cell.html" %}{% endif %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ report.columns|length }}" class="py-12 text-center text-zinc-500">No delivered trips yet.</td></tr>
+        {% endfor %}
+      </tbody>
+      {% if report.rows %}
+      <tfoot class="border-t border-zinc-200 bg-zinc-50/60 text-sm font-semibold text-zinc-900">
+        <tr>
+          {% for value, kind in report.total_cells %}
+          <td class="px-5 py-3 {% if kind != 'text' %}num{% endif %}">{% if forloop.first %}Total{% else %}{% include "market/_cell.html" %}{% endif %}</td>
+          {% endfor %}
+        </tr>
+      </tfoot>
+      {% endif %}
+    </table>
+  </div>
+</section>
+{% endblock %}

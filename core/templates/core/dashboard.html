@@ -1,0 +1,166 @@
+{% extends "layouts/app.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="page-title">Good day, {{ user.first_name|default:user.username }}</h1>
+    <p class="page-subtitle">Here is how the cooperative's harvest intake is going.</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'harvests:import' %}" class="btn-secondary btn">
+      {% include "partials/icon.html" with name="upload" cls="size-4" %} Import CSV
+    </a>
+    <a href="{% url 'harvests:create' %}" class="btn-primary btn">
+      {% include "partials/icon.html" with name="plus" cls="size-4" %} Record harvest
+    </a>
+  </div>
+</div>
+
+{% if price_error %}
+<div class="alert-warning alert mt-6" role="alert">
+  {% include "partials/icon.html" with name="alert" cls="size-5 mt-px" %}
+  <div class="flex-1"><p class="font-medium">The price list needs attention</p><p class="mt-0.5 text-amber-800/90">{{ price_error }}</p></div>
+  <a href="{% url 'harvests:prices' %}" class="btn-secondary btn btn-sm self-center">Open price list</a>
+</div>
+{% endif %}
+
+{# Stat tiles #}
+<div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+  <div class="card p-5">
+    <p class="stat-label">Total harvest value</p>
+    <p class="stat-value">₱{{ totals.value|floatformat:"2g" }}</p>
+    <p class="mt-1 text-xs text-zinc-500"><span class="font-medium text-brand-700">₱{{ month_totals.value|floatformat:"2g" }}</span> this month</p>
+  </div>
+  <div class="card p-5">
+    <p class="stat-label">Weight delivered</p>
+    <p class="stat-value">{{ totals.weight|floatformat:"0g" }} <span class="text-base font-medium text-zinc-400">kg</span></p>
+    <p class="mt-1 text-xs text-zinc-500"><span class="font-medium text-zinc-700">{{ month_totals.weight|floatformat:"0g" }} kg</span> this month</p>
+  </div>
+  <div class="card p-5">
+    <p class="stat-label">Batches recorded</p>
+    <p class="stat-value">{{ totals.batches }}</p>
+    <p class="mt-1 text-xs text-zinc-500"><span class="font-medium text-zinc-700">{{ month_totals.batches }}</span> this month</p>
+  </div>
+  <div class="card p-5">
+    <p class="stat-label">Active members</p>
+    <p class="stat-value">{{ member_counts.active }}</p>
+    <p class="mt-1 text-xs text-zinc-500">of {{ member_counts.total }} registered</p>
+  </div>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-3">
+  {# Trend chart #}
+  <section class="card lg:col-span-2">
+    <div class="card-header">
+      <div><h2 class="card-title">Harvest value</h2><p class="card-subtitle">Total value of delivered batches per month, last 6 months</p></div>
+    </div>
+    <div class="h-64 px-3 pb-3 pt-4 sm:px-5"><canvas id="trend-chart" aria-label="Harvest value per month"></canvas></div>
+  </section>
+
+  {# Value by crop #}
+  <section class="card">
+    <div class="card-header">
+      <div><h2 class="card-title">Value by crop</h2><p class="card-subtitle">Share of total harvest value</p></div>
+      <a href="{% url 'harvests:summary' %}" class="text-xs font-medium text-brand-700 hover:text-brand-800">Details</a>
+    </div>
+    <ul class="space-y-4 px-5 py-5">
+      {% for row in by_crop %}
+      <li>
+        <div class="flex items-baseline justify-between text-sm">
+          <span class="font-medium text-zinc-800">{{ row.label }}</span>
+          <span class="tabular-nums text-zinc-500">₱{{ row.value|floatformat:"0g" }}</span>
+        </div>
+        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-zinc-100">
+          <div class="h-full rounded-full bg-brand-600" style="width: {% widthratio row.value totals.value 100 %}%"></div>
+        </div>
+      </li>
+      {% empty %}
+      <li class="py-6 text-center text-sm text-zinc-500">No harvests recorded yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-3">
+  {# Recent harvests #}
+  <section class="card overflow-hidden {% if recent_activity %}lg:col-span-2{% else %}lg:col-span-3{% endif %}">
+    <div class="card-header">
+      <div><h2 class="card-title">Recent harvests</h2><p class="card-subtitle">Latest batches delivered by members</p></div>
+      <a href="{% url 'harvests:list' %}" class="btn-ghost btn btn-sm">View all {% include "partials/icon.html" with name="arrow-right" cls="size-3.5" %}</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Member</th><th>Crop</th><th class="num">Weight</th><th class="num">Value</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for h in recent_harvests %}
+          <tr class="row-link" data-href>
+            <td><a href="{% url 'harvests:detail' h.pk %}" class="font-medium text-zinc-900">{{ h.member.full_name }}</a> <span class="ml-1 text-xs text-zinc-400">{{ h.member.member_id }}</span></td>
+            <td><span class="mr-1.5">{{ h.crop_label }}</span>{% include "harvests/_grade_badge.html" with grade=h.grade %}</td>
+            <td class="num">{{ h.weight_kg|floatformat:"2g" }} kg</td>
+            <td class="num font-medium text-zinc-900">₱{{ h.value|floatformat:"2g" }}</td>
+            <td class="text-zinc-500">{{ h.harvest_date|date:"M j" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="py-10 text-center text-zinc-500">No harvests recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if recent_activity %}
+  <section class="card">
+    <div class="card-header">
+      <div><h2 class="card-title">Recent activity</h2><p class="card-subtitle">From the audit log file</p></div>
+      <a href="{% url 'core:audit_log' %}" class="text-xs font-medium text-brand-700 hover:text-brand-800">Open log</a>
+    </div>
+    <ol class="divide-y divide-zinc-100">
+      {% for entry in recent_activity %}
+      <li class="flex gap-3 px-5 py-3">
+        <span class="mt-1.5 size-1.5 shrink-0 rounded-full {% if 'DENIED' in entry.action or 'FAILED' in entry.action %}bg-red-500{% elif 'DELETED' in entry.action %}bg-amber-500{% else %}bg-brand-500{% endif %}"></span>
+        <div class="min-w-0 text-sm">
+          <p class="truncate text-zinc-800"><span class="font-medium">{{ entry.user }}</span> · <span class="font-mono text-xs text-zinc-500">{{ entry.action }}</span></p>
+          <p class="mt-0.5 text-xs text-zinc-400">{{ entry.time }}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+</div>
+
+{{ chart|json_script:"dashboard-data" }}
+<script>
+(() => {
+  const data = AniLink.readJSON("dashboard-data");
+  const canvas = document.getElementById("trend-chart");
+  if (!canvas || !window.Chart || !data) return;
+  const last = data.trend_values.length - 1;
+  new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: data.trend_labels.map((label) => label.slice(0, 3)),
+      datasets: [{
+        data: data.trend_values,
+        backgroundColor: data.trend_values.map((_, i) => (i === last ? "rgba(29,122,76,0.35)" : AniLink.brand)),
+        hoverBackgroundColor: "#166240",
+        borderRadius: 6, maxBarThickness: 44,
+      }],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        title: (items) => data.trend_labels[items[0].dataIndex] + (items[0].dataIndex === last ? " (so far)" : ""),
+        label: (c) => AniLink.peso(c.parsed.y),
+      } } },
+      scales: {
+        x: { grid: { display: false }, border: { display: false }, ticks: { maxRotation: 0 } },
+        y: { beginAtZero: true, border: { display: false }, grid: { color: "#f4f4f5" }, ticks: { maxTicksLimit: 5, callback: (v) => AniLink.shortPeso(v) } },
+      },
+    },
+  });
+})();
+</script>
+{% endblock %}

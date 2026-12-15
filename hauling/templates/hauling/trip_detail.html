@@ -1,0 +1,240 @@
+{% extends "layouts/app.html" %}
+{% load anilink %}
+{% block title %}{{ trip.code }}{% endblock %}
+{% block crumb %}Hauling trips / {{ trip.code }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'hauling:list' %}" class="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800">
+  {% include "partials/icon.html" with name="arrow-left" cls="size-4" %} All trips
+</a>
+
+<div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between" x-data="{ confirm: false, deliver: {% if deliver_form.errors %}true{% else %}false{% endif %} }">
+  <div>
+    <div class="flex flex-wrap items-center gap-2">
+      <h1 class="page-title font-mono">{{ trip.code }}</h1>
+      {% include "hauling/_status_badge.html" %}
+    </div>
+    <p class="page-subtitle">
+      {{ trip.trip_date|date:"F j, Y" }} · {{ trip.vehicle.plate_number }} ({{ trip.vehicle.description }}) · driven by {{ trip.driver_name }} · to <span class="font-medium text-zinc-700">{{ trip.destination }}</span>
+    </p>
+  </div>
+  {% if trip.is_planned %}
+  <div class="flex flex-wrap gap-2">
+    <a href="{% url 'hauling:edit' trip.pk %}" class="btn-secondary btn">{% include "partials/icon.html" with name="pencil" cls="size-4" %} Edit</a>
+    {% if is_manager %}
+    <button type="button" class="btn-secondary btn text-red-600 hover:text-red-700" @click="confirm = true">{% include "partials/icon.html" with name="x" cls="size-4" %} Cancel trip</button>
+    <button type="button" class="btn-primary btn" @click="deliver = true">{% include "partials/icon.html" with name="check" cls="size-4" %} Mark delivered</button>
+    {% url 'hauling:cancel' trip.pk as cancel_url %}
+    {% include "partials/confirm_dialog.html" with title="Cancel this trip?" body="The trip is kept as cancelled, and all its batches are released so they can be loaded on another trip." action=cancel_url button="Cancel trip" danger=True %}
+
+    {# Mark delivered: confirm the final hauling costs #}
+    <div x-show="deliver" x-cloak class="fixed inset-0 z-[60] grid place-items-center p-4" role="dialog" aria-modal="true" @keydown.escape.window="deliver = false">
+      <div class="absolute inset-0 bg-zinc-950/30 backdrop-blur-[2px]" @click="deliver = false"></div>
+      <form method="post" action="{% url 'hauling:deliver' trip.pk %}" class="card relative w-full max-w-md shadow-xl" novalidate>
+        {% csrf_token %}
+        <div class="p-6">
+          <h3 class="text-base font-semibold text-zinc-950">Mark {{ trip.code }} as delivered</h3>
+          <p class="mt-1.5 text-sm text-zinc-500">Confirm the final hauling costs. After this the load cannot change, and you can record market sales.</p>
+          <div class="mt-5 space-y-4">
+            {% include "partials/field.html" with field=deliver_form.fuel_cost %}
+            {% include "partials/field.html" with field=deliver_form.driver_fee %}
+            {% include "partials/field.html" with field=deliver_form.other_cost %}
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 rounded-b-xl border-t border-zinc-100 bg-zinc-50/60 px-6 py-4">
+          <button type="button" class="btn-secondary btn" @click="deliver = false">Back</button>
+          <button type="submit" class="btn-primary btn">Mark delivered</button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{# Load and cost tiles #}
+<div class="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+  <div class="card p-5">
+    <p class="stat-label">Load</p>
+    <p class="stat-value">{{ trip.total_load_kg|floatformat:"0g" }} <span class="text-base font-medium text-zinc-400">/ {{ trip.vehicle.capacity_kg|floatformat:"0g" }} kg</span></p>
+    <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-100"><div class="h-full rounded-full {% if trip.load_percent >= 100 %}bg-amber-500{% else %}bg-brand-600{% endif %}" style="width: {{ trip.load_percent }}%"></div></div>
+  </div>
+  <div class="card p-5"><p class="stat-label">Batches</p><p class="stat-value">{{ loads|length }}</p></div>
+  <div class="card p-5"><p class="stat-label">Paid to farmers</p><p class="stat-value">{{ trip.buying_cost|peso }}</p></div>
+  <div class="card p-5"><p class="stat-label">Hauling cost</p><p class="stat-value">{{ trip.hauling_cost|peso }}</p>
+    <p class="mt-1 text-xs text-zinc-500">Fuel {{ trip.fuel_cost|peso:0 }} · driver {{ trip.driver_fee|peso:0 }} · other {{ trip.other_cost|peso:0 }}</p></div>
+</div>
+
+{% if trip.is_delivered %}
+<div class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+  <div class="card p-5"><p class="stat-label">Market sales</p><p class="stat-value">{{ money.revenue|peso }}</p></div>
+  <div class="card p-5 {% if money.net_income|is_negative %}bg-red-50/40{% else %}bg-brand-50/40{% endif %}">
+    <p class="stat-label">Net income</p>
+    <p class="stat-value {% if money.net_income|is_negative %}text-red-700{% else %}text-brand-800{% endif %}">{{ money.net_income|peso }}</p>
+    <p class="mt-1 text-xs text-zinc-500">sales − paid to farmers − hauling</p>
+  </div>
+  <div class="card p-5"><p class="stat-label">Margin</p><p class="stat-value">{{ money.margin_percent|pct }}</p></div>
+  <div class="card p-5"><p class="stat-label">Not yet sold</p><p class="stat-value">{{ money.unsold_kg|floatformat:"2g" }} <span class="text-base font-medium text-zinc-400">kg</span></p></div>
+</div>
+{% endif %}
+
+{% if trip.status == "CANCELLED" %}
+<div class="alert-warning alert mt-6">{% include "partials/icon.html" with name="info" cls="size-5 mt-px" %}<p>This trip was cancelled. Its batches were released and can be loaded on another trip.</p></div>
+{% endif %}
+
+{# Batches on the trip #}
+<section class="card mt-4 overflow-hidden">
+  <div class="card-header"><div><h2 class="card-title">Batches on this trip</h2><p class="card-subtitle">Each batch can be on only one trip</p></div></div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>No.</th><th>Member</th><th>Crop</th><th class="num">Weight</th><th class="num">Paid to farmer</th><th>Harvested</th>{% if trip.is_planned %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for load in loads %}{% with h=load.harvest %}
+        <tr>
+          <td class="font-mono text-xs text-zinc-400"><a href="{% url 'harvests:detail' h.pk %}">#{{ h.pk }}</a></td>
+          <td><span class="font-medium text-zinc-900">{{ h.member.full_name }}</span> <span class="ml-1 font-mono text-xs text-zinc-400">{{ h.member.member_id }}</span></td>
+          <td><span class="mr-1.5">{{ h.crop_label }}</span>{% include "harvests/_grade_badge.html" with grade=h.grade %}</td>
+          <td class="num">{{ h.weight_kg|floatformat:"2g" }} kg</td>
+          <td class="num">{{ h.value|peso }}</td>
+          <td class="text-zinc-500">{{ h.harvest_date|date:"M j, Y" }}</td>
+          {% if trip.is_planned %}
+          <td class="text-right">
+            <form method="post" action="{% url 'hauling:unload' trip.pk h.pk %}">{% csrf_token %}
+              <button type="submit" class="btn-ghost btn btn-sm">Remove</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endwith %}{% empty %}
+        <tr><td colspan="7" class="py-10 text-center text-zinc-500">No batches loaded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if trip.is_planned %}
+{# Load more batches #}
+<section class="card mt-4 overflow-hidden" x-data="{ picked: {}, get total() { return Object.values(this.picked).reduce((a, b) => a + b, 0) }, remaining: {{ remaining_kg|stringformat:'f' }} }">
+  <div class="card-header flex-wrap">
+    <div><h2 class="card-title">Load harvest batches</h2><p class="card-subtitle">Batches not on any trip and harvested on or before {{ trip.trip_date|date:"M j, Y" }}</p></div>
+    <form method="get" class="flex items-center gap-2" hx-boost="true">
+      <select name="crop" class="input w-44" aria-label="Filter by crop" onchange="this.form.requestSubmit()">
+        <option value="">All crops</option>
+        {% for code, label in crops %}<option value="{{ code }}" {% if crop_filter == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  <form method="post" action="{% url 'hauling:load' trip.pk %}">
+    {% csrf_token %}
+    <div class="max-h-96 overflow-auto">
+      <table class="table">
+        <thead class="sticky top-0"><tr><th class="w-10"></th><th>No.</th><th>Member</th><th>Crop</th><th class="num">Weight</th><th>Harvested</th></tr></thead>
+        <tbody>
+          {% for h in available %}
+          <tr>
+            <td><input type="checkbox" name="batches" value="{{ h.pk }}" class="size-4 rounded accent-brand-700" aria-label="Load batch {{ h.pk }}"
+                       @change="$event.target.checked ? picked[{{ h.pk }}] = {{ h.weight_kg|stringformat:'f' }} : delete picked[{{ h.pk }}]"></td>
+            <td class="font-mono text-xs text-zinc-400">#{{ h.pk }}</td>
+            <td><span class="font-medium text-zinc-900">{{ h.member.full_name }}</span> <span class="ml-1 font-mono text-xs text-zinc-400">{{ h.member.member_id }}</span></td>
+            <td><span class="mr-1.5">{{ h.crop_label }}</span>{% include "harvests/_grade_badge.html" with grade=h.grade %}</td>
+            <td class="num">{{ h.weight_kg|floatformat:"2g" }} kg</td>
+            <td class="text-zinc-500">{{ h.harvest_date|date:"M j, Y" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="py-10 text-center text-zinc-500">No batches are available to load{% if crop_filter %} for this crop{% endif %}.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-col gap-3 border-t border-zinc-100 bg-zinc-50/60 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm text-zinc-600">
+        Selected <span class="font-semibold tabular-nums text-zinc-900" x-text="total.toLocaleString('en-PH', {minimumFractionDigits: 2}) + ' kg'">0.00 kg</span>
+        of <span class="tabular-nums">{{ remaining_kg|floatformat:"2g" }} kg</span> space left
+        <span x-show="total > remaining" x-cloak class="ml-2 font-medium text-red-600">Too heavy for this vehicle</span>
+      </p>
+      <button type="submit" class="btn-primary btn" :disabled="total === 0 || total > remaining">Load selected batches</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+{% if trip.is_delivered %}
+<section class="card mt-4 overflow-hidden">
+    <div class="card-header"><div><h2 class="card-title">Load by crop and grade</h2><p class="card-subtitle">What was hauled and how much of it has been sold</p></div></div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Crop</th><th class="num">Hauled</th><th class="num">Sold</th><th class="num">Not sold</th><th class="num">Paid to farmers</th><th class="num">Sales</th></tr></thead>
+        <tbody>
+          {% for lot in lots %}
+          <tr>
+            <td><span class="mr-1.5">{{ lot.label }}</span>{% include "harvests/_grade_badge.html" with grade=lot.grade %}</td>
+            <td class="num">{{ lot.loaded_kg|floatformat:"2g" }}</td>
+            <td class="num">{{ lot.sold_kg|floatformat:"2g" }}</td>
+            <td class="num {% if lot.unsold_kg %}text-amber-700{% endif %}">{{ lot.unsold_kg|floatformat:"2g" }}</td>
+            <td class="num">{{ lot.buying_cost|peso }}</td>
+            <td class="num font-medium text-zinc-900">{{ lot.revenue|peso }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% if is_manager %}
+<section class="card mt-4" id="record-sale">
+  <div class="card-header"><div><h2 class="card-title">Record a market sale</h2><p class="card-subtitle">You cannot sell more than what is left of a crop and grade</p></div></div>
+  {% if can_sell %}
+  <form method="post" action="{% url 'market:sale_create' trip.pk %}" novalidate>
+    {% csrf_token %}
+    <div class="p-5">
+      {% include "partials/form_errors.html" with form=sale_form %}
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <div class="sm:col-span-2">{% include "partials/field.html" with field=sale_form.lot %}</div>
+        {% include "partials/field.html" with field=sale_form.weight_kg %}
+        {% include "partials/field.html" with field=sale_form.price_per_kg %}
+        {% include "partials/field.html" with field=sale_form.buyer %}
+        {% include "partials/field.html" with field=sale_form.sale_date %}
+      </div>
+    </div>
+    <div class="flex justify-end rounded-b-xl border-t border-zinc-100 bg-zinc-50/60 px-5 py-3">
+      <button type="submit" class="btn-primary btn">Record sale</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="flex items-center gap-3 px-5 py-6 text-sm text-brand-800">{% include "partials/icon.html" with name="check-circle" cls="size-5" %} Everything on this trip has been sold.</div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card mt-4 overflow-hidden">
+  <div class="card-header"><div><h2 class="card-title">Market sales</h2><p class="card-subtitle">{{ sales|length }} sale{{ sales|length|pluralize }} from this trip</p></div></div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Buyer</th><th>Crop</th><th class="num">Weight</th><th class="num">Price / kg</th><th class="num">Value</th>{% if is_manager %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for sale in sales %}
+        <tr>
+          <td class="text-zinc-500">{{ sale.sale_date|date:"M j, Y" }}</td>
+          <td class="font-medium text-zinc-900">{{ sale.buyer }}</td>
+          <td><span class="mr-1.5">{{ sale.crop_label }}</span>{% include "harvests/_grade_badge.html" with grade=sale.grade %}</td>
+          <td class="num">{{ sale.weight_kg|floatformat:"2g" }} kg</td>
+          <td class="num text-zinc-500">{{ sale.price_per_kg|peso }}</td>
+          <td class="num font-medium text-zinc-900">{{ sale.value|peso }}</td>
+          {% if is_manager %}
+          <td class="text-right">
+            <form method="post" action="{% url 'market:sale_delete' sale.pk %}">{% csrf_token %}
+              <button type="submit" class="btn-ghost btn btn-sm text-red-600 hover:text-red-700">Delete</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="py-10 text-center text-zinc-500">No sales recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

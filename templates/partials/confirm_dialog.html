@@ -1,0 +1,21 @@
+{# Confirmation dialog. The parent element needs x-data="{ confirm: false }". #}
+<div x-show="confirm" x-cloak class="fixed inset-0 z-[60] grid place-items-center p-4" role="dialog" aria-modal="true" @keydown.escape.window="confirm = false">
+  <div class="absolute inset-0 bg-zinc-950/30 backdrop-blur-[2px]" @click="confirm = false" x-show="confirm" x-transition.opacity></div>
+  <div class="card relative w-full max-w-md p-6 shadow-xl" x-show="confirm"
+       x-transition:enter="transition duration-150 ease-out" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+    <div class="flex gap-4">
+      <span class="grid size-10 shrink-0 place-items-center rounded-full {% if danger %}bg-red-50 text-red-600{% else %}bg-brand-50 text-brand-700{% endif %}">
+        {% include "partials/icon.html" with name="alert" cls="size-5" %}
+      </span>
+      <div>
+        <h3 class="text-base font-semibold text-zinc-950">{{ title }}</h3>
+        <p class="mt-1.5 text-sm leading-relaxed text-zinc-500">{{ body }}</p>
+      </div>
+    </div>
+    <form method="post" action="{{ action }}" class="mt-6 flex justify-end gap-2">
+      {% csrf_token %}
+      <button type="button" class="btn-secondary btn" @click="confirm = false">Cancel</button>
+      <button type="submit" class="{% if danger %}btn-danger{% else %}btn-primary{% endif %} btn">{{ button }}</button>
+    </form>
+  </div>
+</div>

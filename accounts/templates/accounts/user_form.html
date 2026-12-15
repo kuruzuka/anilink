@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+{% block title %}New account{% endblock %}
+{% block crumb %}Users &amp; roles / New{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl">
+  <a href="{% url 'accounts:users' %}" class="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800">
+    {% include "partials/icon.html" with name="arrow-left" cls="size-4" %} Users &amp; roles
+  </a>
+  <h1 class="page-title mt-4">Create an account</h1>
+  <p class="page-subtitle">Passwords are stored as salted hashes by Django; nobody can read them, including the manager.</p>
+
+  <form method="post" class="card mt-6" novalidate x-data="{ role: '{{ form.role.value|default:'Manager' }}' }">
+    {% csrf_token %}
+    <div class="space-y-5 p-6">
+      {% include "partials/form_errors.html" %}
+      <div class="grid gap-5 sm:grid-cols-2">
+        {% include "partials/field.html" with field=form.first_name %}
+        {% include "partials/field.html" with field=form.username %}
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <div @change="role = $event.target.value">{% include "partials/field.html" with field=form.role %}</div>
+        <div x-show="role === 'Farmer'" x-cloak>{% include "partials/field.html" with field=form.member %}</div>
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2">
+        {% include "partials/field.html" with field=form.password1 %}
+        {% include "partials/field.html" with field=form.password2 %}
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 rounded-b-xl border-t border-zinc-100 bg-zinc-50/60 px-6 py-4">
+      <a href="{% url 'accounts:users' %}" class="btn-secondary btn">Cancel</a>
+      <button type="submit" class="btn-primary btn">Create account</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

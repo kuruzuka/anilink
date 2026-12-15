@@ -1,0 +1,20 @@
+{% if messages %}
+<div aria-live="polite" class="pointer-events-none fixed inset-x-0 top-0 z-[70] flex flex-col items-center gap-2 p-4 sm:inset-x-auto sm:right-0 sm:items-end sm:p-6">
+  {% for message in messages %}
+  <div x-data="{ show: true }" x-init="setTimeout(() => show = false, 6000)" x-show="show"
+       x-transition:enter="transition duration-200 ease-out" x-transition:enter-start="opacity-0 -translate-y-2" x-transition:enter-end="opacity-100 translate-y-0"
+       x-transition:leave="transition duration-150 ease-in" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
+       class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl bg-white p-4 shadow-lg ring-1 ring-zinc-950/[0.08]">
+    {% if message.tags == "error" %}
+      <span class="text-red-600">{% include "partials/icon.html" with name="alert" cls="size-5" %}</span>
+    {% else %}
+      <span class="text-brand-600">{% include "partials/icon.html" with name="check-circle" cls="size-5" %}</span>
+    {% endif %}
+    <p class="flex-1 text-sm text-zinc-700">{{ message }}</p>
+    <button type="button" class="-m-1 rounded-md p-1 text-zinc-400 hover:text-zinc-600" @click="show = false" aria-label="Dismiss">
+      {% include "partials/icon.html" with name="x" cls="size-4" %}
+    </button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

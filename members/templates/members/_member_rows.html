@@ -1,0 +1,23 @@
+{% for member in members %}
+<tr class="row-link" data-href>
+  <td>
+    <div class="flex items-center gap-3">
+      <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-semibold text-brand-800 ring-1 ring-inset ring-brand-100">{{ member.initials }}</span>
+      <div class="leading-tight">
+        <a href="{% url 'members:detail' member.pk %}" class="font-medium text-zinc-900">{{ member.full_name }}</a>
+        <p class="font-mono text-xs text-zinc-400">{{ member.member_id }}</p>
+      </div>
+    </div>
+  </td>
+  <td>{{ member.barangay }}</td>
+  <td class="font-mono text-xs text-zinc-500">{{ member.contact_number }}</td>
+  <td class="num">{{ member.farm_area_ha|floatformat:"2g" }} ha</td>
+  <td>{% if member.user_id %}<span class="badge-gray badge">{% include "partials/icon.html" with name="user" cls="size-3" %} Linked</span>{% else %}<span class="text-xs text-zinc-400">—</span>{% endif %}</td>
+  <td>{% if member.is_active %}<span class="badge-green badge"><span class="size-1.5 rounded-full bg-brand-600"></span>Active</span>{% else %}<span class="badge-gray badge"><span class="size-1.5 rounded-full bg-zinc-400"></span>Deactivated</span>{% endif %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="6" class="py-14 text-center">
+  <p class="text-sm font-medium text-zinc-700">No members found</p>
+  <p class="mt-1 text-xs text-zinc-500">{% if query or status != "all" %}Try a different search or filter.{% else %}Add the first member farmer to get started.{% endif %}</p>
+</td></tr>
+{% endfor %}

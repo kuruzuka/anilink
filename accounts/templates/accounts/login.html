@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+
+{% block body %}
+<div class="flex min-h-full">
+  {# Left: brand panel #}
+  <div class="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-brand-950 p-10 text-white lg:flex">
+    <div class="pointer-events-none absolute inset-0 opacity-[0.07]"
+         style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 22px 22px;"></div>
+    <div class="pointer-events-none absolute -bottom-40 -right-40 size-[28rem] rounded-full bg-brand-600/25 blur-3xl"></div>
+
+    <div class="relative flex items-center gap-2.5">
+      <span class="grid size-9 place-items-center rounded-lg bg-white/10 ring-1 ring-white/15">
+        {% include "partials/icon.html" with name="sprout" cls="size-5" %}
+      </span>
+      <span class="text-base font-semibold tracking-tight">AniLink</span>
+    </div>
+
+    <div class="relative">
+      <p class="text-[11px] font-medium uppercase tracking-[0.12em] text-brand-200/80">Cooperative Harvest-to-Market Tracker</p>
+      <h1 class="mt-4 text-3xl font-semibold leading-tight tracking-tight text-balance">Every harvest recorded, valued, and traceable.</h1>
+      <p class="mt-4 max-w-md text-sm leading-relaxed text-white/65">
+        AniLink helps a farmers' cooperative record member deliveries, value them with a transparent price list,
+        and give every farmer a clear view of their own earnings.
+      </p>
+      <dl class="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-6 text-sm">
+        <div><dt class="text-white/50">Roles</dt><dd class="mt-1 font-medium">3 with RBAC</dd></div>
+        <div><dt class="text-white/50">Subsystems</dt><dd class="mt-1 font-medium">Registry · Intake</dd></div>
+        <div><dt class="text-white/50">Supports</dt><dd class="mt-1 font-medium">SDG 9.3</dd></div>
+      </dl>
+    </div>
+
+    <p class="relative text-xs text-white/40">CS 26 · Software Development Fundamentals</p>
+  </div>
+
+  {# Right: sign-in form #}
+  <div class="flex flex-1 flex-col justify-center bg-white px-6 py-12 sm:px-12">
+    <div class="mx-auto w-full max-w-sm">
+      <div class="flex items-center gap-2.5 lg:hidden">
+        <span class="grid size-9 place-items-center rounded-lg bg-brand-700 text-white">
+          {% include "partials/icon.html" with name="sprout" cls="size-5" %}
+        </span>
+        <span class="text-base font-semibold tracking-tight">AniLink</span>
+      </div>
+
+      <h2 class="mt-8 text-2xl font-semibold tracking-tight text-zinc-950 lg:mt-0">Sign in</h2>
+      <p class="mt-1.5 text-sm text-zinc-500">Use the account given to you by the cooperative manager.</p>
+
+      <form method="post" class="mt-8 space-y-5" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% include "partials/form_errors.html" %}
+        {% include "partials/field.html" with field=form.username %}
+        {% include "partials/field.html" with field=form.password %}
+        <button type="submit" class="btn-primary btn w-full py-2.5">Sign in</button>
+      </form>
+
+      {% if show_demo_accounts %}
+      <div class="mt-8 rounded-xl bg-zinc-50 p-4 ring-1 ring-inset ring-zinc-200/70" x-data>
+        <p class="eyebrow">Demo accounts</p>
+        <p class="mt-1 text-xs text-zinc-500">Local demo only. Password for all: <code class="rounded bg-white px-1 py-0.5 font-mono text-zinc-700 ring-1 ring-zinc-200">harvest-demo-2026</code></p>
+        <div class="mt-3 grid grid-cols-3 gap-2">
+          <button type="button" class="btn-secondary btn btn-sm flex-col gap-0 py-2"
+                  @click="document.getElementById('id_username').value='manager'; document.getElementById('id_password').value='harvest-demo-2026'">
+            <span class="font-semibold text-zinc-900">manager</span><span class="font-normal text-zinc-500">Manager</span>
+          </button>
+          <button type="button" class="btn-secondary btn btn-sm flex-col gap-0 py-2"
+                  @click="document.getElementById('id_username').value='encoder'; document.getElementById('id_password').value='harvest-demo-2026'">
+            <span class="font-semibold text-zinc-900">encoder</span><span class="font-normal text-zinc-500">Encoder</span>
+          </button>
+          <button type="button" class="btn-secondary btn btn-sm flex-col gap-0 py-2"
+                  @click="document.getElementById('id_username').value='farmer'; document.getElementById('id_password').value='harvest-demo-2026'">
+            <span class="font-semibold text-zinc-900">farmer</span><span class="font-normal text-zinc-500">Farmer</span>
+          </button>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

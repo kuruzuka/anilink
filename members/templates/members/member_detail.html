@@ -1,0 +1,79 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ member.full_name }}{% endblock %}
+{% block crumb %}Members / {{ member.member_id }}{% endblock %}
+
+{% block content %}
+<a href="{% url 'members:list' %}" class="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800">
+  {% include "partials/icon.html" with name="arrow-left" cls="size-4" %} All members
+</a>
+
+<div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <div class="flex items-center gap-4">
+    <span class="grid size-14 place-items-center rounded-2xl bg-brand-50 text-lg font-semibold text-brand-800 ring-1 ring-inset ring-brand-100">{{ member.initials }}</span>
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="page-title">{{ member.full_name }}</h1>
+        {% if member.is_active %}<span class="badge-green badge">Active</span>{% else %}<span class="badge-gray badge">Deactivated</span>{% endif %}
+      </div>
+      <p class="page-subtitle font-mono">{{ member.member_id }}</p>
+    </div>
+  </div>
+  {% if user_role == "Manager" %}
+  <div class="flex gap-2" x-data="{ confirm: false }">
+    <a href="{% url 'members:edit' member.pk %}" class="btn-secondary btn">{% include "partials/icon.html" with name="pencil" cls="size-4" %} Edit</a>
+    <button type="button" class="btn-secondary btn" @click="confirm = true">
+      {% include "partials/icon.html" with name="power" cls="size-4" %} {% if member.is_active %}Deactivate{% else %}Reactivate{% endif %}
+    </button>
+    {% url 'members:toggle' member.pk as toggle_url %}
+    {% if member.is_active %}
+      {% include "partials/confirm_dialog.html" with title="Deactivate this member?" body="They will no longer be able to deliver new harvests. Their existing records are kept." action=toggle_url button="Deactivate" danger=True %}
+    {% else %}
+      {% include "partials/confirm_dialog.html" with title="Reactivate this member?" body="They will be able to deliver harvests again." action=toggle_url button="Reactivate" danger=False %}
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<div class="mt-6 grid items-start gap-4 lg:grid-cols-3">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">Member details</h2></div>
+    <dl class="divide-y divide-zinc-100 text-sm">
+      <div class="flex items-center justify-between gap-4 px-5 py-3"><dt class="flex items-center gap-2 text-zinc-500">{% include "partials/icon.html" with name="map-pin" cls="size-4" %} Barangay</dt><dd class="font-medium text-zinc-900">{{ member.barangay }}</dd></div>
+      <div class="flex items-center justify-between gap-4 px-5 py-3"><dt class="flex items-center gap-2 text-zinc-500">{% include "partials/icon.html" with name="phone" cls="size-4" %} Contact</dt><dd class="font-mono text-zinc-900">{{ member.contact_number }}</dd></div>
+      <div class="flex items-center justify-between gap-4 px-5 py-3"><dt class="flex items-center gap-2 text-zinc-500">{% include "partials/icon.html" with name="sprout" cls="size-4" %} Farm area</dt><dd class="font-medium text-zinc-900">{{ member.farm_area_ha|floatformat:"2g" }} ha</dd></div>
+      <div class="flex items-center justify-between gap-4 px-5 py-3"><dt class="flex items-center gap-2 text-zinc-500">{% include "partials/icon.html" with name="calendar" cls="size-4" %} Member since</dt><dd class="font-medium text-zinc-900">{{ member.joined_on|date:"M j, Y" }}</dd></div>
+      <div class="flex items-center justify-between gap-4 px-5 py-3"><dt class="flex items-center gap-2 text-zinc-500">{% include "partials/icon.html" with name="user" cls="size-4" %} Login account</dt><dd class="font-medium text-zinc-900">{% if member.user %}{{ member.user.username }}{% else %}<span class="text-zinc-400">None</span>{% endif %}</dd></div>
+    </dl>
+  </section>
+
+  <section class="card lg:col-span-2">
+    <div class="card-header"><div><h2 class="card-title">Deliveries</h2><p class="card-subtitle">All harvest batches from this member</p></div></div>
+    <div class="grid grid-cols-3 divide-x divide-zinc-100 border-b border-zinc-100">
+      <div class="px-5 py-4"><p class="stat-label">Batches</p><p class="mt-1 text-xl font-semibold tabular-nums">{{ totals.batches }}</p></div>
+      <div class="px-5 py-4"><p class="stat-label">Weight</p><p class="mt-1 text-xl font-semibold tabular-nums">{{ totals.weight|floatformat:"0g" }} <span class="text-sm font-medium text-zinc-400">kg</span></p></div>
+      <div class="px-5 py-4"><p class="stat-label">Value</p><p class="mt-1 text-xl font-semibold tabular-nums">₱{{ totals.value|floatformat:"2g" }}</p></div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Crop</th><th>Grade</th><th class="num">Weight</th><th class="num">Value</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for h in harvests %}
+          <tr class="row-link" data-href>
+            <td><a href="{% url 'harvests:detail' h.pk %}" class="font-medium text-zinc-900">{{ h.crop_label }}</a></td>
+            <td>{% include "harvests/_grade_badge.html" with grade=h.grade %}</td>
+            <td class="num">{{ h.weight_kg|floatformat:"2g" }} kg</td>
+            <td class="num font-medium text-zinc-900">₱{{ h.value|floatformat:"2g" }}</td>
+            <td class="text-zinc-500">{{ h.harvest_date|date:"M j, Y" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="py-10 text-center text-zinc-500">No deliveries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if totals.batches > 10 %}
+    <div class="border-t border-zinc-100 px-5 py-3 text-xs text-zinc-500">Showing the 10 most recent of {{ totals.batches }} batches. <a class="font-medium text-brand-700" href="{% url 'harvests:list' %}?q={{ member.member_id }}">See all</a></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

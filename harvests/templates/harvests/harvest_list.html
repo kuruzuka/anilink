@@ -1,0 +1,44 @@
+{% extends "layouts/app.html" %}
+{% block title %}Harvest records{% endblock %}
+{% block crumb %}Harvest records{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="page-title">Harvest records</h1>
+    <p class="page-subtitle">Every batch delivered to the cooperative, valued with the price list in effect when it was recorded.</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'harvests:import' %}" class="btn-secondary btn">
+      {% include "partials/icon.html" with name="upload" cls="size-4" %} Import CSV
+    </a>
+    <a href="{% url 'harvests:create' %}" class="btn-primary btn">
+      {% include "partials/icon.html" with name="plus" cls="size-4" %} Record harvest
+    </a>
+  </div>
+</div>
+
+<section class="card mt-6 overflow-hidden">
+  <form class="flex flex-col gap-3 border-b border-zinc-100 p-4 lg:flex-row lg:items-center"
+        hx-get="{% url 'harvests:list' %}" hx-target="#harvest-results" hx-push-url="true"
+        hx-trigger="input changed delay:250ms from:input[name=q], change from:select, submit" hx-indicator="#harvest-results">
+    <div class="relative flex-1 lg:max-w-sm">
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-zinc-400">{% include "partials/icon.html" with name="search" cls="size-4" %}</span>
+      <input type="search" name="q" value="{{ filters.q }}" placeholder="Search member name or ID" class="input pl-9" autocomplete="off" aria-label="Search">
+    </div>
+    <div class="flex gap-3">
+      <select name="crop" class="input lg:w-44" aria-label="Crop">
+        <option value="">All crops</option>
+        {% for code, label in crops %}<option value="{{ code }}" {% if filters.crop == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="grade" class="input lg:w-36" aria-label="Grade">
+        <option value="">All grades</option>
+        {% for grade in grades %}<option value="{{ grade }}" {% if filters.grade == grade %}selected{% endif %}>Grade {{ grade }}</option>{% endfor %}
+      </select>
+    </div>
+  </form>
+  <div id="harvest-results" class="results-dim">
+    {% include "harvests/_harvest_results.html" %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+db.sqlite3
+node_modules/
+logs/*.log
+exports/*.csv
+data/prices.backup.json
+data/*.tmp
+.venv/
+.DS_Store

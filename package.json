@@ -1,0 +1,13 @@
+{
+  "name": "anilink-styles",
+  "private": true,
+  "description": "Builds static/css/app.css from tailwind/input.css. Only needed when you change Tailwind classes.",
+  "scripts": {
+    "build:css": "tailwindcss -i tailwind/input.css -o static/css/app.css --minify",
+    "watch:css": "tailwindcss -i tailwind/input.css -o static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

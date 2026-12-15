@@ -1,0 +1,74 @@
+{% extends "layouts/app.html" %}
+{% block title %}Price list{% endblock %}
+{% block crumb %}Price list{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="page-title">Buying price list</h1>
+    <p class="page-subtitle">Pesos per kilogram, stored in <code class="font-mono text-xs">data/prices.json</code>. New batches use these prices; old records keep the price they were saved with.</p>
+  </div>
+  {% if is_manager %}
+  <form method="post" action="{% url 'harvests:price_restore' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn-secondary btn">{% include "partials/icon.html" with name="rotate" cls="size-4" %} Restore last backup</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if price_error %}
+<div class="alert-error alert mt-6" role="alert">
+  {% include "partials/icon.html" with name="alert" cls="size-5 mt-px" %}
+  <div><p class="font-medium">The price list could not be loaded</p><p class="mt-0.5">{{ price_error }}</p></div>
+</div>
+{% endif %}
+
+{% if is_manager %}
+<form method="post" class="card mt-6 overflow-hidden" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" %}
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Crop</th>{% for grade in grades %}<th class="num">Grade {{ grade }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in form.rows %}
+        <tr>
+          <td class="font-medium text-zinc-900">{{ row.label }}</td>
+          {% for field in row.fields %}
+          <td class="align-top">
+            <div class="relative ml-auto w-32">
+              <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-zinc-400">₱</span>
+              {{ field }}
+            </div>
+            {% for error in field.errors %}<p class="field-error ml-auto w-32 whitespace-normal">{{ error }}</p>{% endfor %}
+          </td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="flex items-center justify-between gap-4 border-t border-zinc-100 bg-zinc-50/60 px-5 py-4">
+    <p class="text-xs text-zinc-500">Every price must be between ₱0.01 and ₱1,000.00 per kg. The previous file is backed up when you save.</p>
+    <button type="submit" class="btn-primary btn">Save price list</button>
+  </div>
+</form>
+{% else %}
+<section class="card mt-6 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Crop</th>{% for grade in grades %}<th class="num">Grade {{ grade }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="font-medium text-zinc-900">{{ row.label }}</td>
+          {% for grade, price in row.prices %}<td class="num">{% if price %}₱{{ price|floatformat:"2g" }}{% else %}<span class="text-zinc-400">Not set</span>{% endif %}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="border-t border-zinc-100 bg-zinc-50/60 px-5 py-3 text-xs text-zinc-500">{% include "partials/icon.html" with name="lock" cls="mr-1 inline size-3.5 align-[-2px]" %} Only the cooperative manager can change the price list.</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "layouts/app.html" %}
+{% block title %}My harvests{% endblock %}
+{% block crumb %}My harvests{% endblock %}
+
+{% block content %}
+{% if not member %}
+<div class="mx-auto mt-16 max-w-md text-center">
+  <span class="mx-auto grid size-12 place-items-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100">{% include "partials/icon.html" with name="info" cls="size-6" %}</span>
+  <h1 class="mt-5 text-xl font-semibold tracking-tight">Your account is not linked to a member record</h1>
+  <p class="mt-2 text-sm text-zinc-500">Ask the cooperative manager to link your login to your member record so you can see your harvests.</p>
+</div>
+{% else %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+  <div class="flex items-center gap-4">
+    <span class="grid size-12 place-items-center rounded-2xl bg-brand-50 text-base font-semibold text-brand-800 ring-1 ring-inset ring-brand-100">{{ member.initials }}</span>
+    <div>
+      <h1 class="page-title">Hello, {{ member.full_name }}</h1>
+      <p class="page-subtitle"><span class="font-mono">{{ member.member_id }}</span> · {{ member.barangay }} · {{ member.farm_area_ha|floatformat:"2g" }} ha</p>
+    </div>
+  </div>
+  <span class="badge-gray badge self-start sm:self-center">{% include "partials/icon.html" with name="lock" cls="size-3" %} You can only see your own records</span>
+</div>
+
+<div class="mt-6 grid gap-3 sm:grid-cols-3 lg:gap-4">
+  <div class="card p-5"><p class="stat-label">Deliveries</p><p class="stat-value">{{ totals.batches }}</p></div>
+  <div class="card p-5"><p class="stat-label">Total weight</p><p class="stat-value">{{ totals.weight|floatformat:"2g" }} <span class="text-base font-medium text-zinc-400">kg</span></p></div>
+  <div class="card bg-brand-950 p-5 ring-brand-950"><p class="stat-label text-brand-200/80">Total earnings</p><p class="stat-value text-white">₱{{ totals.value|floatformat:"2g" }}</p></div>
+</div>
+
+<div class="mt-4 grid items-start gap-4 lg:grid-cols-3">
+  <section class="card">
+    <div class="card-header"><div><h2 class="card-title">By crop</h2><p class="card-subtitle">How your earnings are made up</p></div></div>
+    <ul class="divide-y divide-zinc-100">
+      {% for row in by_crop %}
+      <li class="flex items-center justify-between px-5 py-3 text-sm">
+        <div><p class="font-medium text-zinc-900">{{ row.label }}</p><p class="text-xs text-zinc-500">{{ row.batches }} batch{{ row.batches|pluralize:"es" }} · {{ row.weight|floatformat:"2g" }} kg</p></div>
+        <p class="font-medium tabular-nums text-zinc-900">₱{{ row.value|floatformat:"2g" }}</p>
+      </li>
+      {% empty %}
+      <li class="px-5 py-8 text-center text-sm text-zinc-500">No deliveries yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card overflow-hidden lg:col-span-2">
+    <div class="card-header"><div><h2 class="card-title">My deliveries</h2><p class="card-subtitle">Each batch with the price used to value it</p></div></div>
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Date</th><th>Crop</th><th>Grade</th><th class="num">Weight</th><th class="num">Price / kg</th><th class="num">Value</th></tr></thead>
+        <tbody>
+          {% for h in harvests %}
+          <tr class="row-link" data-href>
+            <td><a href="{% url 'harvests:detail' h.pk %}" class="text-zinc-900">{{ h.harvest_date|date:"M j, Y" }}</a></td>
+            <td class="font-medium text-zinc-900">{{ h.crop_label }}</td>
+            <td>{% include "harvests/_grade_badge.html" with grade=h.grade %}</td>
+            <td class="num">{{ h.weight_kg|floatformat:"2g" }} kg</td>
+            <td class="num text-zinc-500">₱{{ h.price_per_kg|floatformat:"2g" }}</td>
+            <td class="num font-medium text-zinc-900">₱{{ h.value|floatformat:"2g" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="py-10 text-center text-zinc-500">No deliveries yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

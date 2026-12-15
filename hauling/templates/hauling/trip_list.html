@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% load anilink %}
+{% block title %}Hauling trips{% endblock %}
+{% block crumb %}Hauling trips{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="page-title">Hauling trips</h1>
+    <p class="page-subtitle">Loads of harvest batches taken from the cooperative to the market.</p>
+  </div>
+  <div class="flex gap-2">
+    {% if user_role == "Manager" %}
+    <a href="{% url 'hauling:vehicles' %}" class="btn-secondary btn">{% include "partials/icon.html" with name="truck" cls="size-4" %} Vehicles</a>
+    {% endif %}
+    <a href="{% url 'hauling:create' %}" class="btn-primary btn">{% include "partials/icon.html" with name="plus" cls="size-4" %} Plan a trip</a>
+  </div>
+</div>
+
+<div class="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Filter by status">
+  <a href="?status=all" class="{% if status == 'all' %}btn-primary{% else %}btn-secondary{% endif %} btn btn-sm">All</a>
+  {% for value, label in status_choices %}
+  <a href="?status={{ value }}" class="{% if status == value %}btn-primary{% else %}btn-secondary{% endif %} btn btn-sm">
+    {{ label }} <span class="{% if status == value %}text-white/70{% else %}text-zinc-400{% endif %} tabular-nums">{% if value == "PLANNED" %}{{ counts.PLANNED }}{% elif value == "DELIVERED" %}{{ counts.DELIVERED }}{% else %}{{ counts.CANCELLED }}{% endif %}</span>
+  </a>
+  {% endfor %}
+</div>
+
+<section class="card mt-4 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Trip</th><th>Date</th><th>Vehicle</th><th>Destination</th><th class="num">Batches</th><th>Load</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr class="row-link" data-href>
+          <td><a href="{% url 'hauling:detail' row.trip.pk %}" class="font-mono text-xs font-medium text-zinc-900">{{ row.trip.code }}</a></td>
+          <td class="text-zinc-500">{{ row.trip.trip_date|date:"M j, Y" }}</td>
+          <td><span class="font-medium text-zinc-900">{{ row.trip.vehicle.plate_number }}</span> <span class="ml-1 text-xs text-zinc-400">{{ row.trip.vehicle.description }}</span></td>
+          <td>{{ row.trip.destination }}</td>
+          <td class="num">{{ row.batches }}</td>
+          <td>
+            <div class="flex w-48 items-center gap-2">
+              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100"><div class="h-full rounded-full {% if row.load_percent >= 100 %}bg-amber-500{% else %}bg-brand-600{% endif %}" style="width: {{ row.load_percent }}%"></div></div>
+              <span class="w-24 text-right text-xs tabular-nums text-zinc-500">{{ row.load_kg|floatformat:"0g" }} / {{ row.trip.vehicle.capacity_kg|floatformat:"0g" }}</span>
+            </div>
+          </td>
+          <td>{% include "hauling/_status_badge.html" with trip=row.trip %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="py-14 text-center">
+          <p class="text-sm font-medium text-zinc-700">No trips found</p>
+          <p class="mt-1 text-xs text-zinc-500">{% if status != "all" %}Try another status.{% else %}Plan a trip to haul harvest batches to the market.{% endif %}</p>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

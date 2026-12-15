@@ -1,0 +1,49 @@
+<div class="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-zinc-100 bg-zinc-50/60 px-5 py-2.5 text-xs text-zinc-500">
+  <span><span class="font-semibold text-zinc-800 tabular-nums">{{ filtered_totals.batches }}</span> batches{% if is_filtered %} match{% endif %}</span>
+  <span><span class="font-semibold text-zinc-800 tabular-nums">{{ filtered_totals.weight|floatformat:"2g" }}</span> kg</span>
+  <span><span class="font-semibold text-zinc-800 tabular-nums">₱{{ filtered_totals.value|floatformat:"2g" }}</span> total value</span>
+  {% if user_role == "Manager" and filtered_totals.batches %}
+  <a href="{% url 'harvests:export' %}?q={{ filters.q|urlencode }}&amp;crop={{ filters.crop }}&amp;grade={{ filters.grade }}" hx-boost="false"
+     class="ml-auto inline-flex items-center gap-1.5 font-medium text-brand-700 hover:text-brand-800">
+    {% include "partials/icon.html" with name="download" cls="size-3.5" %} Export {% if is_filtered %}these {{ filtered_totals.batches }} records{% else %}all records{% endif %} as CSV
+  </a>
+  {% endif %}
+</div>
+<div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>No.</th><th>Member</th><th>Crop</th><th>Grade</th><th class="num">Weight</th><th class="num">Price / kg</th><th class="num">Value</th><th>Harvest date</th><th>Source</th></tr></thead>
+    <tbody>
+      {% for h in page.object_list %}
+      <tr class="row-link" data-href>
+        <td class="font-mono text-xs text-zinc-400"><a href="{% url 'harvests:detail' h.pk %}">#{{ h.pk }}</a></td>
+        <td><span class="font-medium text-zinc-900">{{ h.member.full_name }}</span> <span class="ml-1 font-mono text-xs text-zinc-400">{{ h.member.member_id }}</span></td>
+        <td>{{ h.crop_label }}</td>
+        <td>{% include "harvests/_grade_badge.html" with grade=h.grade %}</td>
+        <td class="num">{{ h.weight_kg|floatformat:"2g" }} kg</td>
+        <td class="num text-zinc-500">₱{{ h.price_per_kg|floatformat:"2g" }}</td>
+        <td class="num font-medium text-zinc-900">₱{{ h.value|floatformat:"2g" }}</td>
+        <td class="text-zinc-500">{{ h.harvest_date|date:"M j, Y" }}</td>
+        <td>{% if h.source == "CSV" %}<span class="badge-gray badge">CSV</span>{% else %}<span class="text-xs text-zinc-400">Form</span>{% endif %}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="py-14 text-center">
+        <p class="text-sm font-medium text-zinc-700">No harvest records found</p>
+        <p class="mt-1 text-xs text-zinc-500">{% if is_filtered %}Try a different search or filter.{% else %}Record a harvest or import a CSV file to get started.{% endif %}</p>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if page.paginator.num_pages > 1 %}
+<nav class="flex items-center justify-between border-t border-zinc-100 px-5 py-3 text-sm" aria-label="Pagination">
+  <p class="text-xs text-zinc-500">Page {{ page.number }} of {{ page.paginator.num_pages }}</p>
+  <div class="flex gap-2">
+    {% if page.has_previous %}
+      <a class="btn-secondary btn btn-sm" hx-get="?page={{ page.previous_page_number }}&q={{ filters.q|urlencode }}&crop={{ filters.crop }}&grade={{ filters.grade }}" hx-target="#harvest-results" hx-push-url="true" href="?page={{ page.previous_page_number }}&q={{ filters.q|urlencode }}&crop={{ filters.crop }}&grade={{ filters.grade }}">Previous</a>
+    {% endif %}
+    {% if page.has_next %}
+      <a class="btn-secondary btn btn-sm" hx-get="?page={{ page.next_page_number }}&q={{ filters.q|urlencode }}&crop={{ filters.crop }}&grade={{ filters.grade }}" hx-target="#harvest-results" hx-push-url="true" href="?page={{ page.next_page_number }}&q={{ filters.q|urlencode }}&crop={{ filters.crop }}&grade={{ filters.grade }}">Next</a>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}

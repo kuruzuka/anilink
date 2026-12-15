@@ -1,0 +1,72 @@
+{% extends "layouts/app.html" %}
+{% block title %}{% if is_new %}Record harvest{% else %}Edit record #{{ harvest.pk }}{% endif %}{% endblock %}
+{% block crumb %}Harvest records / {% if is_new %}New{% else %}#{{ harvest.pk }}{% endif %}{% endblock %}
+
+{% block content %}
+{{ prices_js|json_script:"prices-data" }}
+{{ initial_js|json_script:"initial-data" }}
+
+<div class="mx-auto max-w-5xl">
+  <a href="{% if is_new %}{% url 'harvests:list' %}{% else %}{% url 'harvests:detail' harvest.pk %}{% endif %}" class="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800">
+    {% include "partials/icon.html" with name="arrow-left" cls="size-4" %} Back
+  </a>
+  <h1 class="page-title mt-4">{% if is_new %}Record a harvest batch{% else %}Edit harvest record #{{ harvest.pk }}{% endif %}</h1>
+  <p class="page-subtitle">{% if is_new %}The value is computed from the current buying price list when you save.{% else %}If you keep the same crop and grade, the original price is kept. Changing either uses the current price list.{% endif %}</p>
+
+  {% if price_error %}
+  <div class="alert-warning alert mt-6" role="alert">
+    {% include "partials/icon.html" with name="alert" cls="size-5 mt-px" %}
+    <p>{{ price_error }}</p>
+  </div>
+  {% endif %}
+
+  <form method="post" class="mt-6 grid gap-4 lg:grid-cols-3" novalidate
+        x-data="harvestForm(AniLink.readJSON('prices-data'), AniLink.readJSON('initial-data'))">
+    {% csrf_token %}
+    <div class="card lg:col-span-2">
+      <div class="space-y-5 p-6">
+        {% include "partials/form_errors.html" %}
+        {% include "partials/field.html" with field=form.member %}
+        <div class="grid gap-5 sm:grid-cols-2">
+          {% include "partials/field.html" with field=form.crop %}
+          {% include "partials/field.html" with field=form.grade %}
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            {% include "partials/field.html" with field=form.weight_kg %}
+            {% if not form.weight_kg.errors %}<p class="field-error" x-show="weightProblem" x-text="weightProblem" x-cloak></p>{% endif %}
+          </div>
+          {% include "partials/field.html" with field=form.harvest_date %}
+        </div>
+      </div>
+      <div class="flex flex-col-reverse gap-2 rounded-b-xl border-t border-zinc-100 bg-zinc-50/60 px-6 py-4 sm:flex-row sm:justify-end">
+        <a href="{% if is_new %}{% url 'harvests:list' %}{% else %}{% url 'harvests:detail' harvest.pk %}{% endif %}" class="btn-secondary btn">Cancel</a>
+        {% if is_new %}<button type="submit" name="add_another" value="1" class="btn-secondary btn">Save and add another</button>{% endif %}
+        <button type="submit" class="btn-primary btn">{% if is_new %}Save harvest{% else %}Save changes{% endif %}</button>
+      </div>
+    </div>
+
+    {# Live value preview #}
+    <aside class="card h-fit overflow-hidden lg:sticky lg:top-20">
+      <div class="border-b border-zinc-100 px-5 py-4">
+        <p class="card-title">Batch value</p>
+        <p class="card-subtitle">Preview — the server computes the final value</p>
+      </div>
+      <div class="px-5 py-6">
+        <p class="text-3xl font-semibold tracking-tight tabular-nums text-zinc-950"
+           x-text="value === null ? '₱ —' : AniLink.peso(value)">₱ —</p>
+        <div class="mt-4 space-y-2 text-sm">
+          <div class="flex justify-between"><span class="text-zinc-500">Weight</span><span class="tabular-nums text-zinc-800" x-text="weightNumber && !weightProblem ? weightNumber.toLocaleString('en-PH', {minimumFractionDigits: 2}) + ' kg' : '—'">—</span></div>
+          <div class="flex justify-between"><span class="text-zinc-500">Price per kg</span><span class="tabular-nums text-zinc-800" x-text="price === null ? '—' : AniLink.peso(price)">—</span></div>
+        </div>
+      </div>
+      <div class="border-t border-zinc-100 bg-zinc-50/60 px-5 py-3 text-xs text-zinc-500">
+        <template x-if="crop && grade && price === null"><p class="text-amber-700">No buying price is set for this crop and grade.</p></template>
+        <template x-if="usesOriginalPrice"><p>Using the original price saved with this record.</p></template>
+        <template x-if="!usesOriginalPrice && price !== null"><p>From the current price list.</p></template>
+        <template x-if="!crop || !grade"><p>Choose a crop and grade to see the price.</p></template>
+      </div>
+    </aside>
+  </form>
+</div>
+{% endblock %}

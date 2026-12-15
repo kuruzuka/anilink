@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% block title %}Audit log{% endblock %}
+{% block crumb %}Audit log{% endblock %}
+
+{% block content %}
+<div>
+  <h1 class="page-title">Audit log</h1>
+  <p class="page-subtitle">The newest 200 lines of <code class="font-mono text-xs">logs/audit.log</code>. Each action is appended to the file and never erased.</p>
+</div>
+
+<section class="card mt-6 overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for entry in entries %}
+        <tr>
+          <td class="font-mono text-xs text-zinc-500">{{ entry.time|default:"—" }}</td>
+          <td class="font-medium text-zinc-900">{{ entry.user|default:"—" }}</td>
+          <td>
+            {% if "DENIED" in entry.action or "FAILED" in entry.action or entry.action == "UNREADABLE" %}<span class="badge-red badge font-mono">{{ entry.action }}</span>
+            {% elif "DELETED" in entry.action or "DEACTIVATED" in entry.action %}<span class="badge-amber badge font-mono">{{ entry.action }}</span>
+            {% elif "LOGIN" in entry.action or "LOGOUT" in entry.action %}<span class="badge-gray badge font-mono">{{ entry.action }}</span>
+            {% else %}<span class="badge-green badge font-mono">{{ entry.action }}</span>{% endif %}
+          </td>
+          <td class="max-w-md truncate text-zinc-600" title="{{ entry.detail }}">{{ entry.detail|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="py-12 text-center text-zinc-500">No actions have been logged yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

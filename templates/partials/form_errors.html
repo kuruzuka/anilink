@@ -1,0 +1,6 @@
+{% if form.non_field_errors %}
+<div class="alert-error alert mb-5" role="alert">
+  {% include "partials/icon.html" with name="alert" cls="size-5 mt-px" %}
+  <div class="space-y-1">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+</div>
+{% endif %}

@@ -1,0 +1,83 @@
+{% with app=request.resolver_match.app_name page=request.resolver_match.url_name %}
+<div class="flex h-14 shrink-0 items-center gap-2.5 border-b border-zinc-100 px-5">
+  <span class="grid size-8 place-items-center rounded-lg bg-brand-700 text-white shadow-sm">
+    {% include "partials/icon.html" with name="sprout" cls="size-[18px]" %}
+  </span>
+  <div class="leading-tight">
+    <p class="text-sm font-semibold tracking-tight text-zinc-950">AniLink</p>
+    <p class="text-[11px] text-zinc-500">Harvest-to-Market</p>
+  </div>
+</div>
+
+<nav class="flex-1 overflow-y-auto px-3 pb-4" aria-label="Main">
+  {% if user_role == "Farmer" %}
+    <p class="nav-section">My cooperative</p>
+    <a href="{% url 'harvests:mine' %}" class="nav-link {% if page == 'mine' %}active{% endif %}">
+      {% include "partials/icon.html" with name="sprout" %} My harvests
+    </a>
+  {% else %}
+    <p class="nav-section">Overview</p>
+    <a href="{% url 'core:dashboard' %}" class="nav-link {% if app == 'core' and page == 'dashboard' %}active{% endif %}">
+      {% include "partials/icon.html" with name="grid" %} Dashboard
+    </a>
+
+    <p class="nav-section">Member Registry</p>
+    <a href="{% url 'members:list' %}" class="nav-link {% if app == 'members' %}active{% endif %}">
+      {% include "partials/icon.html" with name="users" %} Members
+    </a>
+
+    <p class="nav-section">Harvest Intake</p>
+    <a href="{% url 'harvests:list' %}" class="nav-link {% if app == 'harvests' and page in 'list detail create edit' %}active{% endif %}">
+      {% include "partials/icon.html" with name="package" %} Harvest records
+    </a>
+    <a href="{% url 'harvests:import' %}" class="nav-link {% if page == 'import' %}active{% endif %}">
+      {% include "partials/icon.html" with name="upload" %} Import CSV
+    </a>
+    <a href="{% url 'harvests:summary' %}" class="nav-link {% if page == 'summary' %}active{% endif %}">
+      {% include "partials/icon.html" with name="chart" %} Summary
+    </a>
+    <a href="{% url 'harvests:prices' %}" class="nav-link {% if page == 'prices' %}active{% endif %}">
+      {% include "partials/icon.html" with name="tag" %} Price list
+    </a>
+
+
+    <p class="nav-section">Hauling &amp; Market</p>
+    <a href="{% url 'hauling:list' %}" class="nav-link {% if app == 'hauling' %}active{% endif %}">
+      {% include "partials/icon.html" with name="truck" %} Hauling trips
+    </a>
+    {% if user_role == "Manager" %}
+    <a href="{% url 'market:overview' %}" class="nav-link {% if app == 'market' %}active{% endif %}">
+      {% include "partials/icon.html" with name="coins" %} Market &amp; income
+    </a>
+    {% endif %}
+
+    {% if user_role == "Manager" %}
+      <p class="nav-section">Administration</p>
+      <a href="{% url 'accounts:users' %}" class="nav-link {% if app == 'accounts' %}active{% endif %}">
+        {% include "partials/icon.html" with name="shield" %} Users &amp; roles
+      </a>
+      <a href="{% url 'core:audit_log' %}" class="nav-link {% if page == 'audit_log' %}active{% endif %}">
+        {% include "partials/icon.html" with name="scroll" %} Audit log
+      </a>
+    {% endif %}
+  {% endif %}
+</nav>
+
+<div class="border-t border-zinc-100 p-3">
+  <div class="flex items-center gap-3 rounded-lg px-2 py-2">
+    <span class="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600">
+      {{ user.first_name|default:user.username|slice:":1"|upper }}
+    </span>
+    <div class="min-w-0 flex-1 leading-tight">
+      <p class="truncate text-sm font-medium text-zinc-900">{{ user.first_name|default:user.username }}</p>
+      <p class="truncate text-xs text-zinc-500">{{ user_role_label }}</p>
+    </div>
+    <form method="post" action="{% url 'accounts:logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-ghost btn p-2" title="Sign out" aria-label="Sign out">
+        {% include "partials/icon.html" with name="logout" cls="size-4" %}
+      </button>
+    </form>
+  </div>
+</div>
+{% endwith %}

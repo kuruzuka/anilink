@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+{% block title %}Members{% endblock %}
+{% block crumb %}Members{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+  <div>
+    <h1 class="page-title">Members</h1>
+    <p class="page-subtitle">{{ counts.active }} active and {{ counts.inactive }} deactivated member farmers.</p>
+  </div>
+  {% if user_role == "Manager" %}
+  <a href="{% url 'members:create' %}" class="btn-primary btn">
+    {% include "partials/icon.html" with name="plus" cls="size-4" %} Add member
+  </a>
+  {% endif %}
+</div>
+
+<section class="card mt-6 overflow-hidden">
+  <form class="flex flex-col gap-3 border-b border-zinc-100 p-4 sm:flex-row sm:items-center"
+        hx-get="{% url 'members:list' %}" hx-target="#member-rows" hx-push-url="true"
+        hx-trigger="input changed delay:250ms from:input[name=q], change from:select, submit" hx-indicator="#member-rows">
+    <div class="relative flex-1 sm:max-w-sm">
+      <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-zinc-400">{% include "partials/icon.html" with name="search" cls="size-4" %}</span>
+      <input type="search" name="q" value="{{ query }}" placeholder="Search by name, ID, or barangay" class="input pl-9" autocomplete="off" aria-label="Search members">
+    </div>
+    <select name="status" class="input sm:w-44" aria-label="Status">
+      {% for value in status_filters %}<option value="{{ value }}" {% if value == status %}selected{% endif %}>{% if value == "all" %}All statuses{% else %}{{ value|capfirst }}{% endif %}</option>{% endfor %}
+    </select>
+  </form>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Member</th><th>Barangay</th><th>Contact</th><th class="num">Farm area</th><th>Account</th><th>Status</th></tr></thead>
+      <tbody id="member-rows" class="results-dim">
+        {% include "members/_member_rows.html" %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

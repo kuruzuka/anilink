@@ -1,0 +1,64 @@
+{% extends "layouts/app.html" %}
+{% block title %}Harvest #{{ harvest.pk }}{% endblock %}
+{% block crumb %}Harvest records / #{{ harvest.pk }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl">
+  <a href="{% if user_role == 'Farmer' %}{% url 'harvests:mine' %}{% else %}{% url 'harvests:list' %}{% endif %}" class="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800">
+    {% include "partials/icon.html" with name="arrow-left" cls="size-4" %} {% if user_role == 'Farmer' %}My harvests{% else %}All harvest records{% endif %}
+  </a>
+
+  <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div>
+      <p class="eyebrow">Record #{{ harvest.pk }}</p>
+      <h1 class="page-title mt-1">{{ harvest.weight_kg|floatformat:"2g" }} kg of {{ harvest.crop_label }}</h1>
+      <div class="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-500">
+        {% include "harvests/_grade_badge.html" with grade=harvest.grade %}
+        <span>Harvested {{ harvest.harvest_date|date:"F j, Y" }}</span>
+      </div>
+    </div>
+    {% if user_role == "Manager" and not harvest.trip_load %}
+    <div class="flex gap-2" x-data="{ confirm: false }">
+      <a href="{% url 'harvests:edit' harvest.pk %}" class="btn-secondary btn">{% include "partials/icon.html" with name="pencil" cls="size-4" %} Edit</a>
+      <button type="button" class="btn-secondary btn text-red-600 hover:text-red-700" @click="confirm = true">{% include "partials/icon.html" with name="trash" cls="size-4" %} Delete</button>
+      {% url 'harvests:delete' harvest.pk as delete_url %}
+      {% include "partials/confirm_dialog.html" with title="Delete this harvest record?" body="This permanently removes the record. The deletion will be written to the audit log." action=delete_url button="Delete record" danger=True %}
+    </div>
+    {% endif %}
+  </div>
+
+  <section class="card mt-6 overflow-hidden">
+    <div class="grid sm:grid-cols-3">
+      <div class="border-b border-zinc-100 p-5 sm:border-b-0 sm:border-r">
+        <p class="stat-label">Weight</p>
+        <p class="mt-1.5 text-xl font-semibold tabular-nums">{{ harvest.weight_kg|floatformat:"2g" }} <span class="text-sm font-medium text-zinc-400">kg</span></p>
+      </div>
+      <div class="border-b border-zinc-100 p-5 sm:border-b-0 sm:border-r">
+        <p class="stat-label">Buying price</p>
+        <p class="mt-1.5 text-xl font-semibold tabular-nums">₱{{ harvest.price_per_kg|floatformat:"2g" }} <span class="text-sm font-medium text-zinc-400">/ kg</span></p>
+      </div>
+      <div class="bg-brand-50/50 p-5">
+        <p class="stat-label text-brand-800">Batch value</p>
+        <p class="mt-1.5 text-xl font-semibold tabular-nums text-brand-900">₱{{ harvest.value|floatformat:"2g" }}</p>
+      </div>
+    </div>
+    <div class="border-t border-zinc-100 bg-zinc-50/60 px-5 py-3 font-mono text-xs text-zinc-500">
+      {{ harvest.weight_kg }} kg × ₱{{ harvest.price_per_kg }} = ₱{{ harvest.value }}
+    </div>
+  </section>
+
+  <section class="card mt-4">
+    <div class="card-header"><h2 class="card-title">Record details</h2></div>
+    <dl class="divide-y divide-zinc-100 text-sm">
+      <div class="flex justify-between gap-4 px-5 py-3"><dt class="text-zinc-500">Member</dt><dd class="text-right font-medium text-zinc-900">{% if user_role != "Farmer" %}<a class="hover:text-brand-700" href="{% url 'members:detail' harvest.member.pk %}">{{ harvest.member.full_name }}</a>{% else %}{{ harvest.member.full_name }}{% endif %} <span class="font-mono text-xs text-zinc-400">{{ harvest.member.member_id }}</span></dd></div>
+      <div class="flex justify-between gap-4 px-5 py-3"><dt class="text-zinc-500">Crop</dt><dd class="font-medium text-zinc-900">{{ harvest.crop_label }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-3"><dt class="text-zinc-500">Quality grade</dt><dd class="font-medium text-zinc-900">{{ harvest.grade }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-3"><dt class="text-zinc-500">Harvest date</dt><dd class="font-medium text-zinc-900">{{ harvest.harvest_date|date:"F j, Y" }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-3"><dt class="text-zinc-500">Recorded by</dt><dd class="font-medium text-zinc-900">{{ harvest.recorded_by.username|default:"—" }}</dd></div>
+      {% if user_role != "Farmer" %}<div class="flex justify-between gap-4 px-5 py-3"><dt class="text-zinc-500">Hauling</dt><dd class="text-right font-medium text-zinc-900">{% if harvest.trip_load %}<a class="hover:text-brand-700" href="{% url 'hauling:detail' harvest.trip_load.trip.pk %}">{{ harvest.trip_load.trip.code }} · {{ harvest.trip_load.trip.get_status_display }}</a>{% else %}<span class="text-zinc-400">Not on a trip yet</span>{% endif %}</dd></div>
+      {% endif %}<div class="flex justify-between gap-4 px-5 py-3"><dt class="text-zinc-500">Source</dt><dd class="font-medium text-zinc-900">{{ harvest.get_source_display }}</dd></div>
+      <div class="flex justify-between gap-4 px-5 py-3"><dt class="text-zinc-500">Recorded on</dt><dd class="font-medium text-zinc-900">{{ harvest.created_at|date:"M j, Y · g:i A" }}</dd></div>
+    </dl>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% block title %}Vehicles{% endblock %}
+{% block crumb %}Hauling trips / Vehicles{% endblock %}
+
+{% block content %}
+<a href="{% url 'hauling:list' %}" class="inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-800">
+  {% include "partials/icon.html" with name="arrow-left" cls="size-4" %} Hauling trips
+</a>
+<h1 class="page-title mt-4">Vehicles</h1>
+<p class="page-subtitle">Trucks and vans the cooperative uses. A trip can never carry more than its vehicle's capacity.</p>
+
+<div class="mt-6 grid items-start gap-4 lg:grid-cols-3">
+  <section class="card overflow-hidden lg:col-span-2">
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead><tr><th>Plate number</th><th>Description</th><th class="num">Capacity</th><th class="num">Trips</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for vehicle in vehicles %}
+          <tr>
+            <td class="font-mono text-xs font-semibold text-zinc-900">{{ vehicle.plate_number }}</td>
+            <td>{{ vehicle.description }}</td>
+            <td class="num">{{ vehicle.capacity_kg|floatformat:"0g" }} kg</td>
+            <td class="num">{{ vehicle.trips.count }}</td>
+            <td>{% if vehicle.is_active %}<span class="badge-green badge">Active</span>{% else %}<span class="badge-gray badge">Inactive</span>{% endif %}</td>
+            <td class="text-right">
+              <form method="post" action="{% url 'hauling:vehicle_toggle' vehicle.pk %}">{% csrf_token %}
+                <button type="submit" class="btn-ghost btn btn-sm">{% if vehicle.is_active %}Deactivate{% else %}Reactivate{% endif %}</button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="py-12 text-center text-zinc-500">No vehicles yet. Add the first one.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <div class="card-header"><div><h2 class="card-title">Add a vehicle</h2><p class="card-subtitle">Plate numbers must be unique</p></div></div>
+    <div class="space-y-4 p-5">
+      {% include "partials/form_errors.html" %}
+      {% include "partials/field.html" with field=form.plate_number %}
+      {% include "partials/field.html" with field=form.description %}
+      {% include "partials/field.html" with field=form.capacity_kg %}
+    </div>
+    <div class="flex justify-end rounded-b-xl border-t border-zinc-100 bg-zinc-50/60 px-5 py-3">
+      <button type="submit" class="btn-primary btn">Add vehicle</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

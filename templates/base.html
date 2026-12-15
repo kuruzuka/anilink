@@ -1,0 +1,22 @@
+{% load static %}<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AniLink{% endblock %} · AniLink</title>
+  <meta name="description" content="AniLink – Cooperative Harvest-to-Market Tracker">
+  {# HTMX settings: also show 403/404 pages, and do a full reload on Back/Forward #}
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true}],"historyCacheSize":0,"refreshOnHistoryMiss":true,"scrollIntoViewOnBoost":false}'>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d7a4c'/%3E%3Cpath d='M16 24c0-6 3-10 9-12-1 7-4 11-9 12Zm0 0c0-5-2.5-8.5-8-10 .5 6 3.5 9.5 8 10Z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/htmx.min.js' %}"></script>
+  <script src="{% static 'js/chart.umd.min.js' %}"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+  <script defer src="{% static 'js/alpine.min.js' %}"></script>
+</head>
+<body class="h-full" hx-boost="true" hx-indicator="#page-progress">
+  <div id="page-progress" class="htmx-progress" aria-hidden="true"></div>
+  {% block body %}{% endblock %}
+  {% include "partials/toasts.html" %}
+</body>
+</html>

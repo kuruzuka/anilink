@@ -1,0 +1,1 @@
+{% load anilink %}{% if kind == "peso" %}<span class="{% if value|is_negative %}text-red-600{% endif %}">{{ value|peso }}</span>{% elif kind == "kg" %}{{ value|floatformat:"2g" }}{% elif kind == "percent" %}<span class="{% if value|is_negative %}text-red-600{% endif %}">{{ value|pct }}</span>{% else %}{{ value|default_if_none:"—" }}{% endif %}
